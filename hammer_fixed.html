@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>正義之槌 5.1：穩定版 - 公益揭弊者保護法</title>
+    <style>
+        :root {
+            --primary-color: #1a2a6c;
+            --secondary-color: #b21f1f;
+            --accent-color: #fdbb2d;
+            --bg-color: #eef2f3;
+            --text-color: #2c3e50;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif; }
+
+        body {
+            background: linear-gradient(to bottom, #eef2f3, #8e9eab);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            min-height: 100vh; color: var(--text-color); padding: 10px; user-select: none;
+            cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><text x="0" y="24" font-size="28">🔨</text></svg>') 8 24, auto;
+        }
+        @media (min-width: 480px) { body { padding: 15px; } }
+        @media (min-width: 600px) { body { padding: 20px; } }
+
+        .header { text-align: center; margin-bottom: 15px; }
+        h1 { font-size: 1.8rem; color: var(--primary-color); margin-bottom: 5px; }
+        p { font-size: 0.9rem; }
+        
+        @media (min-width: 600px) { 
+            .header { margin-bottom: 20px; }
+            h1 { font-size: 2.2rem; }
+            p { font-size: 1rem; }
+        }
+
+        .stats { display: flex; gap: 8px; margin-bottom: 15px; justify-content: center; flex-wrap: wrap; }
+        .stat-box {
+            background: white; padding: 8px 12px; border-radius: 12px; 
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1); min-width: 70px; text-align: center;
+            border-bottom: 3px solid var(--primary-color);
+        }
+        .stat-label { font-size: 0.6rem; color: #7f8c8d; display: block; }
+        .stat-value { font-size: 1rem; font-weight: 800; color: var(--primary-color); }
+        
+        @media (min-width: 600px) {
+            .stats { gap: 10px; margin-bottom: 20px; }
+            .stat-box { padding: 10px 15px; min-width: 90px; }
+            .stat-label { font-size: 0.7rem; }
+            .stat-value { font-size: 1.2rem; }
+        }
+
+        .game-area { display: flex; flex-direction: column; align-items: center; gap: 15px; width: 100%; max-width: 900px; padding: 0 10px; }
+        @media (min-width: 480px) { .game-area { gap: 18px; } }
+        @media (min-width: 850px) { .game-area { flex-direction: row; justify-content: center; align-items: flex-start; gap: 20px; } }
+
+        .game-container {
+            display: grid; grid-template-columns: repeat(3, 70px); grid-template-rows: repeat(3, 70px); gap: 8px;
+            background: #34495e; padding: 12px; border-radius: 20px; 
+            box-shadow: 0 15px 30px rgba(0,0,0,0.3); border: 6px solid #2c3e50;
+        }
+        
+        .game-container.hidden {
+            display: none;
+        }
+        
+        @media (min-width: 380px) { 
+            .game-container { 
+                grid-template-columns: repeat(3, 85px); 
+                grid-template-rows: repeat(3, 85px); 
+                gap: 10px;
+                padding: 13px;
+            } 
+        }
+        @media (min-width: 480px) { 
+            .game-container { 
+                grid-template-columns: repeat(3, 100px); 
+                grid-template-rows: repeat(3, 100px); 
+                gap: 12px;
+                padding: 15px;
+            } 
+        }
+        @media (min-width: 600px) { 
+            .game-container { 
+                grid-template-columns: repeat(3, 140px); 
+                grid-template-rows: repeat(3, 140px); 
+                gap: 20px; 
+            } 
+        }
+
+        .hole { 
+            background: #1a1a1a; border-radius: 50%; position: relative; overflow: hidden; 
+            box-shadow: inset 0 8px 15px black;
+        }
+
+        .target {
+            width: 90%; height: 90%; border-radius: 50%; position: absolute; bottom: -100%; left: 5%;
+            transition: bottom 0.1s ease-out; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            font-size: 1.8rem;
+        }
+        @media (min-width: 380px) { .target { font-size: 2rem; } }
+        @media (min-width: 480px) { .target { font-size: 2.5rem; } }
+        @media (min-width: 600px) { .target { font-size: 3.5rem; } }
+        .target.up { bottom: 5%; }
+        .target span { font-size: 0.5rem; color: white; background: rgba(0,0,0,0.6); padding: 1px 4px; border-radius: 6px; margin-top: -3px; }
+        @media (min-width: 480px) { .target span { font-size: 0.7rem; padding: 2px 6px; border-radius: 8px; margin-top: -5px; } }
+        .target.whacked { 
+            animation: whack-effect 0.4s forwards;
+            pointer-events: none; 
+        }
+        
+        @keyframes whack-effect {
+            0% { transform: scale(1) rotateZ(0deg); filter: brightness(1.2); }
+            25% { transform: scale(0.85) rotateZ(-5deg); }
+            50% { transform: scale(0.7) rotateZ(5deg); }
+            75% { transform: scale(0.5) rotateZ(-2deg); filter: brightness(0.8); }
+            100% { transform: scale(0.3) rotateZ(0deg); opacity: 0; filter: brightness(0); }
+        }
+
+        .leaderboard-container {
+            background: white; padding: 15px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            width: 100%; max-width: 300px; border-top: 5px solid var(--accent-color);
+            display: none;  /* 預設隱藏 */
+        }
+        
+        .leaderboard-container.show {
+            display: block;  /* 顯示排行榜 */
+        }
+        
+        .leaderboard-container h3 { text-align: center; margin-bottom: 12px; color: var(--primary-color); font-size: 1rem; }
+        .leaderboard-item { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #f0f0f0; font-size: 0.85rem; }
+        
+        @media (min-width: 600px) {
+            .leaderboard-container { padding: 20px; }
+            .leaderboard-container h3 { margin-bottom: 15px; font-size: 1.1rem; }
+            .leaderboard-item { padding: 8px 0; font-size: 0.95rem; }
+        }
+
+        .controls { margin-top: 15px; display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; max-width: 320px; }
+        
+        .controls.hidden {
+            display: none;
+        }
+        
+        .btn-main {
+            padding: 14px 50px; font-size: 1.1rem; font-weight: bold; background: var(--primary-color);
+            color: white; border: none; border-radius: 40px; cursor: pointer; transition: 0.2s;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2); width: 100%;
+        }
+        .btn-main:active { transform: scale(0.98); }
+        .btn-main:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .audio-toggle { 
+            background: none; border: 1px solid var(--primary-color); color: var(--primary-color); 
+            font-size: 0.85rem; padding: 8px 20px; border-radius: 15px; width: 100%;
+        }
+        
+        @media (min-width: 600px) {
+            .controls { margin-top: 25px; gap: 10px; }
+            .btn-main { padding: 12px 40px; font-size: 1.2rem; width: auto; }
+            .btn-main:hover { transform: scale(1.05); background: #253b8c; }
+            .audio-toggle { font-size: 0.8rem; padding: 5px 15px; width: auto; }
+        }
+        
+        .overlay .btn-main {
+            margin-top: 10px;
+            width: 80vw;
+            max-width: 250px;
+            padding: 14px 30px;
+            font-size: 1rem;
+        }
+        
+        @media (min-width: 600px) {
+            .overlay .btn-main {
+                width: auto;
+                padding: 12px 40px;
+                font-size: 1.2rem;
+            }
+        }
+        
+        .badge {
+            font-size: 4rem;
+            margin: 0 4px;
+            animation: badge-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: inline-block;
+        }
+        
+        #badge-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin: 20px 0;
+        }
+        
+        #badge-container > .badge:not(.badge-label) {
+            margin: 0 4px;
+        }
+        
+        .badge-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 4px;
+            flex-wrap: wrap;
+            width: 100%;
+        }
+        
+        @keyframes badge-pop {
+            0% { transform: scale(0) rotate(-20deg); opacity: 0; }
+            50% { transform: scale(1.15) rotate(5deg); }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        
+        .badge-label {
+            font-size: 1.2rem;
+            margin-top: 0;
+            font-weight: bold;
+            color: #ffd700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            width: 100%;
+            text-align: center;
+        }
+        
+        @media (min-width: 600px) {
+            .badge { font-size: 5rem; }
+            .badge-label { font-size: 1.4rem; }
+        }
+
+        .overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9);
+            display: none; flex-direction: column; align-items: center; justify-content: center; color: white; z-index: 100; text-align: center;
+            padding: 20px;
+        }
+        .overlay h2 { font-size: 1.5rem; margin-bottom: 15px; }
+        .overlay p { font-size: 1rem; margin-bottom: 10px; }
+        .overlay input { 
+            padding: 12px; font-size: 1rem; border-radius: 5px; margin: 12px 0; 
+            width: 80vw; max-width: 250px; text-align: center; border: 2px solid #ddd;
+        }
+        
+        @media (min-width: 600px) {
+            .overlay h2 { font-size: 2rem; }
+            .overlay p { font-size: 1.1rem; }
+            .overlay input { padding: 10px; font-size: 1.1rem; margin: 15px 0; width: 200px; }
+        }
+
+        .score-popup { 
+            position: absolute; font-weight: 900; pointer-events: none; 
+            animation: float-up 0.8s forwards; z-index: 10; 
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8), 0 0 10px rgba(0,0,0,0.5);
+            font-size: 1.8rem;
+            letter-spacing: 2px;
+        }
+        @media (min-width: 480px) { .score-popup { font-size: 2.2rem; } }
+        @media (min-width: 600px) { .score-popup { font-size: 2.5rem; } }
+        
+        @keyframes float-up { 
+            0% { transform: translateY(0) scale(1); opacity: 1; } 
+            50% { transform: translateY(-40px) scale(1.1); }
+            100% { transform: translateY(-100px) scale(0.8); opacity: 0; } 
+        }
+        
+        .overlay input { 
+            padding: 12px; font-size: 1rem; border-radius: 5px; margin: 12px 0; 
+            width: 80vw; max-width: 250px; text-align: center; border: 2px solid #ddd;
+        }
+        @media (min-width: 600px) { .overlay input { padding: 10px; font-size: 1.1rem; margin: 15px 0; width: 200px; } }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>正義之槌 🔨</h1>
+        <p>打擊貪腐，守護公益！</p>
+    </div>
+
+    <div class="stats">
+        <div class="stat-box"><span class="stat-label">分數</span><span class="stat-value" id="score">0</span></div>
+        <div class="stat-box"><span class="stat-label">等級</span><span class="stat-value" id="level">1</span></div>
+        <div class="stat-box"><span class="stat-label">時間</span><span class="stat-value" id="time">30</span></div>
+    </div>
+
+    <div class="game-area" id="game-area">
+        <div class="game-container">
+            <div class="hole"><div class="target"></div></div>
+            <div class="hole"><div class="target"></div></div>
+            <div class="hole"><div class="target"></div></div>
+            <div class="hole"><div class="target"></div></div>
+            <div class="hole"><div class="target"></div></div>
+            <div class="hole"><div class="target"></div></div>
+            <div class="hole"><div class="target"></div></div>
+            <div class="hole"><div class="target"></div></div>
+            <div class="hole"><div class="target"></div></div>
+        </div>
+
+        <div class="leaderboard-container" id="leaderboard-container">
+            <h3>🏆 揭弊英雄榜</h3>
+            <ul id="leaderboard-list" style="list-style:none"></ul>
+            <button class="btn-main" id="play-again-btn" style="margin-top: 20px; display: none;" onclick="playAgain()">再玩一次</button>
+        </div>
+    </div>
+
+    <div class="controls" id="controls">
+        <button class="btn-main" id="start-btn">立即出擊</button>
+        <button class="audio-toggle" id="sfx-btn">🔊 音效: 開</button>
+        <button class="audio-toggle" id="bgm-btn">🎵 背景音樂: 開</button>
+    </div>
+
+    <div class="overlay" id="game-over">
+        <h2 id="result-title">任務結束</h2>
+        <div id="badge-container"></div>
+        <p id="result-msg" style="margin-top:10px"></p>
+        <input type="text" id="player-name" maxlength="10" placeholder="輸入英雄代號">
+        <br>
+        <button class="btn-main" onclick="saveAndReset()">儲存並再玩一次</button>
+    </div>
+
+    <script>
+        // Audio Engine (Fix: Initialize only on user interaction)
+        let audioCtx = null;
+        let audioEnabled = true;      // 打擊音效開關
+        let bgmEnabled = true;        // 背景音樂開關
+        let bgmNode = null;
+        let bgmGain = null;
+        let bgmPlaying = false;
+        let bgmInterval = null;
+        let bgmIndex = 0;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playBackgroundMusic() {
+            if (!bgmEnabled || !audioCtx || bgmPlaying) return;
+            
+            initAudio();
+            bgmPlaying = true;
+            bgmIndex = 0;
+            
+            // 英雄冒險主題 - 更活潑的旋律
+            const musicSequence = [
+                // 第一樂句 - 上升旋律
+                { freq: 329.63, duration: 0.25 },   // E4
+                { freq: 392.00, duration: 0.25 },   // G4
+                { freq: 493.88, duration: 0.25 },   // B4
+                { freq: 523.25, duration: 0.5 },    // C5
+                { freq: 493.88, duration: 0.25 },   // B4
+                { freq: 440.00, duration: 0.25 },   // A4
+                
+                // 第二樂句 - 下降旋律
+                { freq: 392.00, duration: 0.25 },   // G4
+                { freq: 349.23, duration: 0.25 },   // F4
+                { freq: 329.63, duration: 0.5 },    // E4
+                { freq: 349.23, duration: 0.25 },   // F4
+                { freq: 392.00, duration: 0.25 },   // G4
+                
+                // 第三樂句 - 跳躍旋律
+                { freq: 523.25, duration: 0.25 },   // C5
+                { freq: 392.00, duration: 0.25 },   // G4
+                { freq: 523.25, duration: 0.5 },    // C5
+                { freq: 587.33, duration: 0.5 },    // D5
+                
+                // 第四樂句 - 結束部分
+                { freq: 523.25, duration: 0.25 },   // C5
+                { freq: 493.88, duration: 0.25 },   // B4
+                { freq: 440.00, duration: 0.5 },    // A4
+                { freq: 392.00, duration: 0.5 }     // G4
+            ];
+            
+            let noteIndex = 0;
+            
+            const playNextNote = () => {
+                if (!bgmEnabled || !bgmPlaying) return;
+                
+                const currentNote = musicSequence[noteIndex % musicSequence.length];
+                const duration = currentNote.duration;
+                
+                // 播放單個音符
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(currentNote.freq, audioCtx.currentTime);
+                
+                gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.start(audioCtx.currentTime);
+                osc.stop(audioCtx.currentTime + duration);
+                
+                noteIndex++;
+                
+                // 根據音符持續時間安排下一個音符
+                if (bgmPlaying && bgmEnabled) {
+                    setTimeout(playNextNote, duration * 1000 + 30);  // +30ms 避免重疊
+                }
+            };
+            
+            // 開始播放
+            playNextNote();
+        }
+
+        function stopBackgroundMusic() {
+            bgmPlaying = false;
+            if (bgmInterval) {
+                clearInterval(bgmInterval);
+                bgmInterval = null;
+            }
+        }
+
+        function playTone(freq, type, duration, vol = 0.45) {  // 0.15 * 3 = 0.45
+            if (!audioEnabled || !audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        const holes = document.querySelectorAll('.hole');
+        const scoreBoard = document.querySelector('#score');
+        const levelBoard = document.querySelector('#level');
+        const timeBoard = document.querySelector('#time');
+        const startBtn = document.querySelector('#start-btn');
+        const sfxBtn = document.querySelector('#sfx-btn');      // 音效按鈕
+        const bgmBtn = document.querySelector('#bgm-btn');      // 背景音樂按鈕
+        const overlay = document.querySelector('#game-over');
+        const playerNameInput = document.querySelector('#player-name');
+
+        let timeUp = true;
+        let score = 0;
+        let level = 1;
+        let timeLeft = 30;
+        let timer = null;
+        let activeTargets = [];  // 追蹤活躍目標
+
+        const Leaderboard = {
+            KEY: 'whistleblower_stable_v5',
+            get: () => JSON.parse(localStorage.getItem(Leaderboard.KEY) || '[]'),
+            save: (name, score) => {
+                let s = Leaderboard.get();
+                s.push({ name: name || '無名英雄', score: score });
+                s.sort((a, b) => b.score - a.score);
+                localStorage.setItem(Leaderboard.KEY, JSON.stringify(s.slice(0, 5)));
+            },
+            render: () => {
+                const el = document.getElementById('leaderboard-list');
+                const s = Leaderboard.get();
+                
+                // 【修正1】一次性設置HTML，避免重複DOM操作
+                if (!s.length) {
+                    el.innerHTML = '<li>尚無紀錄</li>';
+                } else {
+                    const items = s.map((item, i) => {
+                        const li = document.createElement('li');
+                        li.className = 'leaderboard-item';
+                        const rankSpan = document.createElement('span');
+                        const scoreSpan = document.createElement('strong');
+                        // 【修正2】使用textContent避免XSS風險
+                        rankSpan.textContent = `${i+1}. ${item.name}`;
+                        scoreSpan.textContent = item.score;
+                        li.appendChild(rankSpan);
+                        li.appendChild(scoreSpan);
+                        return li;
+                    });
+                    el.innerHTML = '';
+                    items.forEach(item => el.appendChild(item));
+                }
+            }
+        };
+
+        function clearAllTargets() {
+            // 【修正3】遊戲結束時清理所有目標
+            document.querySelectorAll('.target.up').forEach(t => {
+                t.classList.remove('up');
+            });
+            activeTargets = [];
+        }
+
+        function peep() {
+            if (timeUp) return;
+            const r = Math.random();
+            
+            // 隨機選擇老鼠或蟑螂
+            const isCockroach = Math.random() < 0.5;
+            let t;
+            
+            if (r < 0.1) {
+                t = { icon: '🛡️', type: 'item', label: '保護令' };
+            } else if (r < 0.25) {
+                t = { icon: '📢', type: 'innocent', label: '揭弊者' };
+            } else if (r < 0.4) {
+                t = { icon: '💰', type: 'boss', label: '重大案' };
+            } else {
+                // 弊案：老鼠或蟑螂
+                t = { 
+                    icon: isCockroach ? '🪳' : '🐭', 
+                    type: isCockroach ? 'cockroach' : 'normal', 
+                    label: '弊案' 
+                };
+            }
+
+            const hole = holes[Math.floor(Math.random() * holes.length)];
+            const targetEl = hole.querySelector('.target');
+            targetEl.innerHTML = `${t.icon}<span>${t.label}</span>`;
+            targetEl.className = 'target ' + t.type + ' up';
+            
+            // 為重大案件和揭弊者初始化打擊計數
+            if (t.type === 'boss' || t.type === 'innocent') {
+                targetEl.hitCount = 0;
+            }
+            
+            activeTargets.push(targetEl);
+
+            const speed = Math.max(0.4, 1 - (level - 1) * 0.1);
+            // 重大案件和揭弊者2秒（可以連擊），蟑螂2秒，老鼠1.8秒，保護令0.7秒
+            const duration = (t.type === 'boss' || t.type === 'innocent') ? 2000 : (t.type === 'item' ? 700 : (t.type === 'cockroach' ? 2000 : 1800));
+
+            setTimeout(() => {
+                if (!timeUp && targetEl.classList.contains('up')) {
+                    targetEl.classList.remove('up');
+                    activeTargets = activeTargets.filter(t => t !== targetEl);
+                    if (!timeUp) peep();
+                }
+            }, duration * speed);
+        }
+
+        function whack(e) {
+            if (timeUp || this.classList.contains('whacked') || !this.classList.contains('up')) return;
+            
+            let p = 0, c = '#27ae60', txt = '';
+            let isCockroach = this.classList.contains('cockroach');
+            let isNormal = this.classList.contains('normal');
+            let isBoss = this.classList.contains('boss');
+            let isInnocent = this.classList.contains('innocent');
+            
+            // 增加重大案件和揭弊者的打擊計數
+            if (isBoss || isInnocent) {
+                this.hitCount = (this.hitCount || 0) + 1;
+            }
+            
+            if (this.classList.contains('cockroach')) {
+                p = 2; txt = '+2'; 
+                playTone(500, 'sine', 0.15, 0.5);      // 蟑螂打擊音
+                playTone(750, 'sine', 0.1, 0.35);
+                c = '#9b59b6';                          // 紫色
+            }
+            else if (this.classList.contains('normal')) { 
+                p = 1; txt = '+1'; 
+                playTone(600, 'sine', 0.15, 0.5);      // 標準打擊音
+                playTone(800, 'sine', 0.1, 0.35);      // 雙音層次感
+                c = '#27ae60';
+            }
+            else if (this.classList.contains('boss')) { 
+                p = 3 * this.hitCount; 
+                txt = `+${p}`; 
+                playTone(400, 'sine', 0.25, 0.6);      // 低音轟鳴
+                playTone(800, 'sine', 0.2, 0.5);       // 高音層
+                c = '#e74c3c';                          // 紅色
+            }
+            else if (this.classList.contains('innocent')) { 
+                p = -5 * this.hitCount; 
+                txt = `${p}`; 
+                playTone(200, 'sine', 0.4, 0.5);       // 警告低音
+                playTone(150, 'sawtooth', 0.3, 0.4);   // 刺耳警告音
+                c = '#f39c12';                          // 橙色警告
+            }
+            else if (this.classList.contains('item')) { 
+                timeLeft += 5; txt = '+5s'; 
+                playTone(880, 'triangle', 0.2, 0.5);   // 高亮清脆音
+                playTone(1000, 'triangle', 0.15, 0.4);
+                c = '#3498db';                          // 藍色
+            }
+
+            score += p;
+            scoreBoard.textContent = score;
+            level = Math.floor(score / 15) + 1;
+            levelBoard.textContent = level;
+
+            // 只有item（保護令）立即消失
+            // 老鼠、蟑螂、重大案件、揭弊者都可以連擊
+            if (this.classList.contains('item')) {
+                this.classList.add('whacked');
+                activeTargets = activeTargets.filter(t => t !== this);
+            }
+            
+            const pos = e.touches ? e.touches[0] : e;
+            
+            // 分數彈出文字
+            const pop = document.createElement('div');
+            pop.className = 'score-popup'; 
+            pop.textContent = txt; 
+            pop.style.color = c;
+            pop.style.left = pos.pageX + 'px'; 
+            pop.style.top = pos.pageY + 'px';
+            document.body.appendChild(pop);
+            setTimeout(() => pop.remove(), 800);
+            
+            // 彩色粒子效果
+            for (let i = 0; i < 8; i++) {
+                const particle = document.createElement('div');
+                particle.style.position = 'fixed';
+                particle.style.left = pos.pageX + 'px';
+                particle.style.top = pos.pageY + 'px';
+                particle.style.width = '8px';
+                particle.style.height = '8px';
+                particle.style.borderRadius = '50%';
+                particle.style.backgroundColor = c;
+                particle.style.pointerEvents = 'none';
+                particle.style.boxShadow = `0 0 5px ${c}`;
+                
+                const angle = (i / 8) * Math.PI * 2;
+                const velocity = 3 + Math.random() * 2;
+                const vx = Math.cos(angle) * velocity;
+                const vy = Math.sin(angle) * velocity;
+                
+                let px = pos.pageX, py = pos.pageY;
+                let life = 1;
+                
+                document.body.appendChild(particle);
+                
+                const animate = () => {
+                    life -= 0.05;
+                    if (life <= 0) {
+                        particle.remove();
+                        return;
+                    }
+                    px += vx;
+                    py += vy;
+                    particle.style.left = px + 'px';
+                    particle.style.top = py + 'px';
+                    particle.style.opacity = life;
+                    requestAnimationFrame(animate);
+                };
+                animate();
+            }
+        }
+
+        function startGame() {
+            initAudio();
+            score = 0; level = 1; timeLeft = 30; timeUp = false;
+            scoreBoard.textContent = 0; levelBoard.textContent = 1; timeBoard.textContent = timeLeft;
+            startBtn.disabled = true;
+            playerNameInput.value = '';  // 【修正4】清空輸入框
+            document.getElementById('badge-container').innerHTML = '';  // 清空徽章
+            document.getElementById('leaderboard-container').classList.remove('show');  // 隱藏排行榜
+            
+            playBackgroundMusic();  // 開始播放背景音樂
+            peep();
+            timer = setInterval(() => {
+                timeLeft--;
+                timeBoard.textContent = timeLeft;
+                if (timeLeft <= 0) endGame();
+            }, 1000);
+        }
+
+        function showBadge(score) {
+            const badgeContainer = document.getElementById('badge-container');
+            badgeContainer.innerHTML = '';  // 清空容器
+            
+            const badgeLevel = Math.floor(score / 50);  // 每50分一個徽章
+            
+            if (badgeLevel === 0) {
+                // 沒有徽章
+                return;
+            }
+            
+            // 徽章圖案序列
+            const badges = ['🥉', '🥈', '🥇', '🏆', '👑', '💎', '🌟', '🚀', '⭐', '🦸'];
+            const labels = [
+                '初出茅廬',
+                '嶄露頭角', 
+                '英雄登場',
+                '傑出英雄',
+                '揭弊之王',
+                '鑽石戰士',
+                '星際英雄',
+                '火箭特攻',
+                '超級明星',
+                '終極超人'
+            ];
+            
+            // 創建徽章wrapper（橫式容器）
+            const badgeWrapper = document.createElement('div');
+            badgeWrapper.className = 'badge-wrapper';
+            
+            // 顯示所有獲得的徽章
+            for (let i = 0; i < badgeLevel && i < badges.length; i++) {
+                const badge = document.createElement('div');
+                badge.className = 'badge';
+                badge.textContent = badges[i];
+                badgeWrapper.appendChild(badge);
+            }
+            
+            badgeContainer.appendChild(badgeWrapper);
+            
+            // 顯示徽章標籤
+            const label = document.createElement('div');
+            label.className = 'badge-label';
+            label.textContent = `${labels[Math.min(badgeLevel - 1, labels.length - 1)]} (${badgeLevel}枚徽章)`;
+            badgeContainer.appendChild(label);
+        }
+
+        function endGame() {
+            timeUp = true;
+            clearInterval(timer);
+            stopBackgroundMusic();  // 停止背景音樂
+            clearAllTargets();  // 【修正3】清理所有目標
+            overlay.style.display = 'flex';
+            document.getElementById('result-msg').textContent = `得分：${score} | 等級：${level}`;
+            showBadge(score);  // 根據分數顯示徽章
+            document.getElementById('leaderboard-container').classList.add('show');  // 顯示排行榜
+            startBtn.disabled = false;
+        }
+
+        function saveAndReset() {
+            Leaderboard.save(playerNameInput.value.trim(), score);
+            Leaderboard.render();
+            overlay.style.display = 'none';  // 隱藏遊戲結束疊加層
+            
+            // 隱藏遊戲區域和控制按鈕
+            document.querySelector('.game-container').classList.add('hidden');
+            document.getElementById('controls').classList.add('hidden');
+            
+            // 顯示排行榜和「再玩一次」按鈕
+            document.getElementById('leaderboard-container').classList.add('show');
+            document.getElementById('play-again-btn').style.display = 'block';
+        }
+        
+        function playAgain() {
+            // 顯示遊戲區域和控制按鈕
+            document.querySelector('.game-container').classList.remove('hidden');
+            document.getElementById('controls').classList.remove('hidden');
+            
+            // 隱藏排行榜和「再玩一次」按鈕
+            document.getElementById('leaderboard-container').classList.remove('show');
+            document.getElementById('play-again-btn').style.display = 'none';
+            
+            // 開始新遊戲
+            startGame();
+        }
+
+        document.querySelectorAll('.target').forEach(t => {
+            t.addEventListener('mousedown', whack);
+            t.addEventListener('touchstart', (e) => { e.preventDefault(); whack.call(t, e); });
+        });
+
+        startBtn.addEventListener('click', startGame);
+        
+        // 音效按鈕 (打擊音效)
+        sfxBtn.addEventListener('click', () => {
+            audioEnabled = !audioEnabled;
+            sfxBtn.textContent = audioEnabled ? "🔊 音效: 開" : "🔇 音效: 關";
+            if (audioEnabled) initAudio();
+        });
+        
+        // 背景音樂按鈕
+        bgmBtn.addEventListener('click', () => {
+            bgmEnabled = !bgmEnabled;
+            bgmBtn.textContent = bgmEnabled ? "🎵 背景音樂: 開" : "🎵 背景音樂: 關";
+            if (bgmEnabled && !bgmPlaying) {
+                initAudio();
+                playBackgroundMusic();
+            } else if (!bgmEnabled) {
+                stopBackgroundMusic();
+            }
+        });
+
+        Leaderboard.render();
+    </script>
+</body>
+</html>
